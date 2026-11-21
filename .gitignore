@@ -1,0 +1,12 @@
+# Simulink / MATLAB build artefacts
+slprj/
+*.slxc
+*.slx.r*
+*.autosave
+*.asv
+*.m~
+~$*
+
+# analysis output (regenerate with run_analysis.m)
+results.mat
+analysis.log
