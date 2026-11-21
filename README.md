@@ -117,7 +117,7 @@ Each one looks like "the wiring is wrong". None of them was.
 
 ---
 
-## Limitations — stated, not hidden
+## Limitations 
 
 - **Open loop.** Fixed modulation index, no voltage or current controller. The output
   follows `Vdc` and the load; it does not regulate.
@@ -159,11 +159,7 @@ ThreePhaseInverter/
 The model expects the workspace variables `Vdc`, `f0`, `fsw`, `m`, `Lf`, `Cf`, `Rph`,
 `r_par` (defined at the top of `run_analysis.m`).
 
-## Next step (not implemented)
 
-Close the loop: measure the output voltage, compare it with a reference and drive the
-modulation index with a PI controller; then synchronise to a grid with a PLL and control
-`i_d`/`i_q` to set active and reactive power.
 
 ---
 
