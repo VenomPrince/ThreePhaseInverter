@@ -1,4 +1,4 @@
-# Three-phase voltage-source inverter — Simulink / Simscape Electrical
+# Three-phase voltage-source inverter - Simulink / Simscape Electrical
 
 An open-loop three-phase inverter built from discrete components: three half-bridges fed
 from one 400 V DC bus, sine–triangle PWM, and an LC output filter feeding a star-connected
@@ -46,7 +46,7 @@ Measured from the simulation, steady state (last 50 ms of an 80 ms run):
 | Solver samples | 49,386 | — |
 
 Phase balance: peak spread **0.05 %**. The 1.6 % excess over the theoretical 180 V peak is
-switching ripple riding on the crest of the sine, not a calculation error — the *fundamental*
+switching ripple riding on the crest of the sine, not a calculation error : the *fundamental*
 is 180.7 V.
 
 ![Steady state](figures/03_phase_voltages_steady_state.png)
@@ -77,7 +77,7 @@ Mux ──► Gain (15) ──► Simulink-PS Converter ──► half-bridge G
 The gain is not cosmetic: the MOSFET threshold is 2 V, so a 0/1 logic signal would never
 turn a switch on.
 
-**Power stage.** One 400 V `Voltage Source` feeds the DC+ and DC− terminals of all three
+**Power stage.** One 400 V `Voltage Source` feeds the DC+ and DC- terminals of all three
 half-bridges. Each half-bridge output goes through a 3 mH inductor to a phase node; a
 20 µF capacitor and a 20 Ω resistor connect each phase node to their respective star points.
 Three `Voltage Sensor` blocks measure phase-to-star voltage.
@@ -95,7 +95,7 @@ Three `Voltage Sensor` blocks measure phase-to-star voltage.
 | Relative tolerance | `1e-3` |
 | Stop time | `0.08` |
 
-`Max step size = auto` gives roughly 50 samples over the whole run — the solver steps over
+`Max step size = auto` gives roughly 50 samples over the whole run - the solver steps over
 every switching edge and reports a flat, static system with **0 V** output. At a 5 kHz
 switching frequency the step must be small enough to resolve a 200 µs period; 5 µs gives 40
 points per period. If `numel(out.tout)` is around 50, this is the fault.
@@ -153,7 +153,7 @@ ThreePhaseInverter/
 
 1. MATLAB R2025b with Simulink and Simscape Electrical.
 2. Open the folder in MATLAB.
-3. Run `run_analysis` — it defines the parameters, simulates, prints the metrics and writes
+3. Run `run_analysis` - it defines the parameters, simulates, prints the metrics and writes
    the figures.
 
 The model expects the workspace variables `Vdc`, `f0`, `fsw`, `m`, `Lf`, `Cf`, `Rph`,
