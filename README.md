@@ -1,14 +1,26 @@
-# Three-phase voltage-source inverter (Simulink and Simscape Electrical)
+# Three-phase voltage-source inverter
 
-An open-loop three-phase inverter built from discrete components: three half-bridges fed
-from one 400 V DC bus, sine-triangle PWM, and an LC output filter feeding a star-connected
-resistive load.
+A Simulink and Simscape Electrical model of an open-loop three-phase voltage-source
+inverter. Three half-bridges run from one 400 V DC bus with sine-triangle PWM, and an LC
+filter feeds a star-connected resistive load.
 
-Everything here is **simulation**. No hardware was built or measured.
+Everything in this repository is simulation. No hardware was built or measured.
 
 ![Model](figures/01_model_schematic.png)
 
----
+## Requirements
+
+MATLAB R2025b with Simulink and Simscape Electrical.
+
+## Running it
+
+1. Open the folder in MATLAB.
+2. Run `run_analysis`. It defines the parameters, simulates the model, prints the metrics
+   and writes the figures.
+
+The model expects the workspace variables `Vdc`, `f0`, `fsw`, `m`, `Lf`, `Cf`, `Rph` and
+`r_par`, which are defined at the top of `run_analysis.m`. `make_figures` redraws the plots
+from `results.mat` without running the simulation again.
 
 ## Specification
 
@@ -26,11 +38,9 @@ Everything here is **simulation**. No hardware was built or measured.
 | Switch model | ideal MOSFET, R<sub>ds(on)</sub> 10 mΩ, V<sub>th</sub> 2 V |
 | Gate drive | 0 / 15 V complementary pair |
 
----
-
 ## Results
 
-Measured from the simulation, steady state (last 50 ms of an 80 ms run):
+Measured from the simulation at steady state (last 50 ms of an 80 ms run):
 
 | Quantity | Measured | Expected |
 |---|---|---|
@@ -45,8 +55,8 @@ Measured from the simulation, steady state (last 50 ms of an 80 ms run):
 | **THD (phase voltage)** | **0.72 %** | — |
 | Solver samples | 49,386 | — |
 
-Phase balance: peak spread **0.05 %**. The 1.6 % excess over the theoretical 180 V peak is
-switching ripple riding on the crest of the sine; the *fundamental* is 180.7 V.
+The phases are balanced to within 0.05 %. The 1.6 % excess over the 180 V peak is switching
+ripple on the crest of the sine. The fundamental component is 180.7 V.
 
 ![Steady state](figures/03_phase_voltages_steady_state.png)
 
@@ -54,18 +64,15 @@ switching ripple riding on the crest of the sine; the *fundamental* is 180.7 V.
 
 ![Start-up](figures/02_phase_voltages_startup.png)
 
----
-
 ## How the model works
 
-Left to right in the diagram:
+**Reference generation.** Three `Sine Wave` blocks at 50 Hz, amplitude 0.9, phases 0°,
+−120° and +120°. One `Repeating Sequence` produces a ±1 triangle at 5 kHz. Each sine is
+compared with the triangle (`Relational Operator`), which gives a Boolean PWM signal per
+phase.
 
-**Reference generation.** Three `Sine Wave` blocks at 50 Hz, amplitude 0.9, phases
-0°, −120°, +120°. One `Repeating Sequence` produces a ±1 triangle at 5 kHz. Each sine is
-compared with the triangle (`Relational Operator`), giving a Boolean PWM signal per phase.
-
-**Gate drive.** A half-bridge gate input takes a **two-element vector**: `[top switch,
-bottom switch]`. The chain is:
+**Gate drive.** A half-bridge gate input takes a two-element vector, `[top switch, bottom
+switch]`. The chain is:
 
 ```
 comparator ──► Data Type Conversion (double) ──► Mux input 1 ─┐
@@ -73,19 +80,17 @@ comparator ──► Data Type Conversion (double) ──► Mux input 1 ─┐
 Mux ──► Gain (15) ──► Simulink-PS Converter ──► half-bridge G
 ```
 
-The gain matters: the MOSFET threshold is 2 V, so a 0/1 logic signal would never turn a
-switch on.
+The gain of 15 is needed because the MOSFET threshold is 2 V. A 0/1 logic signal would
+never turn a switch on.
 
 **Power stage.** One 400 V `Voltage Source` feeds the DC+ and DC- terminals of all three
-half-bridges. Each half-bridge output goes through a 3 mH inductor to a phase node; a
-20 µF capacitor and a 20 Ω resistor connect each phase node to their respective star points.
-Three `Voltage Sensor` blocks measure phase-to-star voltage.
+half-bridges. Each half-bridge output passes through a 3 mH inductor to a phase node. A
+20 µF capacitor and a 20 Ω resistor connect each phase node to its star point. Three
+`Voltage Sensor` blocks measure phase-to-star voltage.
 
-**Solver.** `Solver Configuration` and `Electrical Reference` sit on the DC negative node.
+**Solver.** `Solver Configuration` and `Electrical Reference` are on the DC negative node.
 
----
-
-## Simulation settings and why they matter
+## Simulation settings
 
 | Setting | Value |
 |---|---|
@@ -94,43 +99,19 @@ Three `Voltage Sensor` blocks measure phase-to-star voltage.
 | Relative tolerance | `1e-3` |
 | Stop time | `0.08` |
 
-`Max step size = auto` gives roughly 50 samples over the whole run. The solver steps over
-every switching edge and reports a flat, static system with **0 V** output. At a 5 kHz
-switching frequency the step must be small enough to resolve a 200 µs period; 5 µs gives 40
-points per period. If `numel(out.tout)` is around 50, this is the fault.
+`Max step size = auto` gives roughly 50 samples over the whole run, and the solver steps
+over every switching edge. The output comes out flat at 0 V. At 5 kHz the step has to
+resolve a 200 µs period, and 5 µs gives 40 points per period. If `numel(out.tout)` is
+around 50, this is the cause.
 
----
+## Troubleshooting
 
-## What went wrong on the way (and how it was found)
-
-Recorded because these are the errors that produce confident-looking wrong answers.
-
-| Symptom | Real cause |
+| Symptom | Cause |
 |---|---|
-| Output exactly 0 V, waveform perfectly flat | Gate signal 0/1 V into a MOSFET with a 2 V threshold, so nothing conducts. Fixed with a gain of 15 |
-| Output 0 V, only **51 samples** in `out.tout` | `Max step size = auto`; the solver skipped every switching event |
-| Model refuses to compile: *"Each physical network must be connected to exactly one Solver Configuration block"* | `Solver Configuration` wired to a reference that was not part of the circuit |
-| `thd(x, fs)` returns a negative number | The built-in returned a negative value even on clean data; THD was computed with an explicit FFT over three whole cycles instead |
-
-Each one looks like "the wiring is wrong". None of them was.
-
----
-
-## Limitations
-
-- **Open loop.** Fixed modulation index, no voltage or current controller. The output
-  follows `Vdc` and the load; it does not regulate.
-- **Ideal switches.** No switching losses, no dead time, no reverse recovery, no thermal
-  model. Efficiency is not reported because an ideal-switch model cannot produce a
-  meaningful one.
-- **No grid connection.** There is no PLL, no synchronisation, no dq current control, no
-  power flow control.
-- **Lossless-load design case.** 20 Ω per phase at 127 V means about 2.4 kW total, chosen
-  for a clean demonstration and not for a realistic load profile.
-- The output shows slight flattening near the zero crossings: the converter passes through
-  discontinuous conduction (DCM) at low duty, which is physical, not a numerical artefact.
-
----
+| Output exactly 0 V, waveform flat | Gate signal 0/1 V into a MOSFET with a 2 V threshold, so nothing conducts. Fixed with a gain of 15 |
+| Output 0 V, only 51 samples in `out.tout` | `Max step size = auto`, so the solver skipped every switching event |
+| Model will not compile: *"Each physical network must be connected to exactly one Solver Configuration block"* | `Solver Configuration` wired to a reference that was not part of the circuit |
+| `thd(x, fs)` returns a negative number | The built-in returned a negative value even on clean data. THD was computed with an explicit FFT over three whole cycles instead |
 
 ## Files
 
@@ -147,16 +128,6 @@ ThreePhaseInverter/
     ├── 03_phase_voltages_steady_state.png
     └── 04_voltage_spectrum.png
 ```
-
-## Running it
-
-1. MATLAB R2025b with Simulink and Simscape Electrical.
-2. Open the folder in MATLAB.
-3. Run `run_analysis`. It defines the parameters, simulates, prints the metrics and writes
-   the figures.
-
-The model expects the workspace variables `Vdc`, `f0`, `fsw`, `m`, `Lf`, `Cf`, `Rph`,
-`r_par` (defined at the top of `run_analysis.m`).
 
 ---
 
