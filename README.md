@@ -1,7 +1,7 @@
-# Three-phase voltage-source inverter - Simulink / Simscape Electrical
+# Three-phase voltage-source inverter (Simulink and Simscape Electrical)
 
 An open-loop three-phase inverter built from discrete components: three half-bridges fed
-from one 400 V DC bus, sine–triangle PWM, and an LC output filter feeding a star-connected
+from one 400 V DC bus, sine-triangle PWM, and an LC output filter feeding a star-connected
 resistive load.
 
 Everything here is **simulation**. No hardware was built or measured.
@@ -46,8 +46,7 @@ Measured from the simulation, steady state (last 50 ms of an 80 ms run):
 | Solver samples | 49,386 | — |
 
 Phase balance: peak spread **0.05 %**. The 1.6 % excess over the theoretical 180 V peak is
-switching ripple riding on the crest of the sine, not a calculation error : the *fundamental*
-is 180.7 V.
+switching ripple riding on the crest of the sine; the *fundamental* is 180.7 V.
 
 ![Steady state](figures/03_phase_voltages_steady_state.png)
 
@@ -74,8 +73,8 @@ comparator ──► Data Type Conversion (double) ──► Mux input 1 ─┐
 Mux ──► Gain (15) ──► Simulink-PS Converter ──► half-bridge G
 ```
 
-The gain is not cosmetic: the MOSFET threshold is 2 V, so a 0/1 logic signal would never
-turn a switch on.
+The gain matters: the MOSFET threshold is 2 V, so a 0/1 logic signal would never turn a
+switch on.
 
 **Power stage.** One 400 V `Voltage Source` feeds the DC+ and DC- terminals of all three
 half-bridges. Each half-bridge output goes through a 3 mH inductor to a phase node; a
@@ -86,7 +85,7 @@ Three `Voltage Sensor` blocks measure phase-to-star voltage.
 
 ---
 
-## Simulation settings — and why they matter
+## Simulation settings and why they matter
 
 | Setting | Value |
 |---|---|
@@ -95,7 +94,7 @@ Three `Voltage Sensor` blocks measure phase-to-star voltage.
 | Relative tolerance | `1e-3` |
 | Stop time | `0.08` |
 
-`Max step size = auto` gives roughly 50 samples over the whole run - the solver steps over
+`Max step size = auto` gives roughly 50 samples over the whole run. The solver steps over
 every switching edge and reports a flat, static system with **0 V** output. At a 5 kHz
 switching frequency the step must be small enough to resolve a 200 µs period; 5 µs gives 40
 points per period. If `numel(out.tout)` is around 50, this is the fault.
@@ -108,7 +107,7 @@ Recorded because these are the errors that produce confident-looking wrong answe
 
 | Symptom | Real cause |
 |---|---|
-| Output exactly 0 V, waveform perfectly flat | Gate signal 0/1 V into a MOSFET with 2 V threshold — nothing conducts. Fixed with a gain of 15 |
+| Output exactly 0 V, waveform perfectly flat | Gate signal 0/1 V into a MOSFET with a 2 V threshold, so nothing conducts. Fixed with a gain of 15 |
 | Output 0 V, only **51 samples** in `out.tout` | `Max step size = auto`; the solver skipped every switching event |
 | Model refuses to compile: *"Each physical network must be connected to exactly one Solver Configuration block"* | `Solver Configuration` wired to a reference that was not part of the circuit |
 | `thd(x, fs)` returns a negative number | The built-in returned a negative value even on clean data; THD was computed with an explicit FFT over three whole cycles instead |
@@ -117,7 +116,7 @@ Each one looks like "the wiring is wrong". None of them was.
 
 ---
 
-## Limitations 
+## Limitations
 
 - **Open loop.** Fixed modulation index, no voltage or current controller. The output
   follows `Vdc` and the load; it does not regulate.
@@ -126,8 +125,8 @@ Each one looks like "the wiring is wrong". None of them was.
   meaningful one.
 - **No grid connection.** There is no PLL, no synchronisation, no dq current control, no
   power flow control.
-- **Lossless-load design case.** 20 Ω per phase at 127 V means about 2.4 kW total — chosen
-  for a clean demonstration, not for a realistic load profile.
+- **Lossless-load design case.** 20 Ω per phase at 127 V means about 2.4 kW total, chosen
+  for a clean demonstration and not for a realistic load profile.
 - The output shows slight flattening near the zero crossings: the converter passes through
   discontinuous conduction (DCM) at low duty, which is physical, not a numerical artefact.
 
@@ -153,13 +152,11 @@ ThreePhaseInverter/
 
 1. MATLAB R2025b with Simulink and Simscape Electrical.
 2. Open the folder in MATLAB.
-3. Run `run_analysis` - it defines the parameters, simulates, prints the metrics and writes
+3. Run `run_analysis`. It defines the parameters, simulates, prints the metrics and writes
    the figures.
 
 The model expects the workspace variables `Vdc`, `f0`, `fsw`, `m`, `Lf`, `Cf`, `Rph`,
 `r_par` (defined at the top of `run_analysis.m`).
-
-
 
 ---
 
